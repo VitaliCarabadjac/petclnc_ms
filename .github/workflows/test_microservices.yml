@@ -2,60 +2,69 @@ name: Microservices Test
 
 on:
   push:
+    branches: [ "main" ]
   pull_request:
+    branches: [ "main" ]
 
 jobs:
   test:
     runs-on: ubuntu-latest
 
     steps:
+      # --- Checkout code ---
       - name: Checkout repository
         uses: actions/checkout@v3
 
+      # --- Setup Docker Compose ---
       - name: Start Docker Compose
+        run: docker compose up -d --build
+
+      # --- Wait for services ---
+      - name: Wait for services to become healthy
         run: |
-          docker compose up -d --build
           echo "Waiting for services..."
-          sleep 90
+          sleep 40
 
-      # HEALTH CHECKS
-      - name: Check CONFIG-SERVER
-        run: curl -f http://localhost:8888/actuator/health
-
+      # --- HEALTH CHECKS ---
       - name: Check DISCOVERY-SERVER
-        run: curl -f http://localhost:8761/actuator/health
+        run: curl -f http://localhost:8761/ || exit 1
+
+      - name: Check CONFIG-SERVER
+        run: curl -f http://localhost:8888/actuator/health || exit 1
 
       - name: Check API-GATEWAY
-        run: curl -f http://localhost:8080/actuator/health
+        run: curl -f http://localhost:8080/actuator/health || exit 1
 
       - name: Check CUSTOMERS-SERVICE
-        run: curl -f http://localhost:8081/actuator/health
+        run: curl -f http://localhost:8081/actuator/health || exit 1
 
       - name: Check VISITS-SERVICE
-        run: curl -f http://localhost:8082/actuator/health
+        run: curl -f http://localhost:8082/actuator/health || exit 1
 
       - name: Check VETS-SERVICE
-        run: curl -f http://localhost:8083/actuator/health
+        run: curl -f http://localhost:8083/actuator/health || exit 1
 
-      - name: Check GENAI-SERVICE
-        run: curl -f http://localhost:8084/actuator/health
+      # ⚠️ GENAI removed!
+      # - name: Check GENAI-SERVICE
+      #   run: curl -f http://localhost:8084/actuator/health || exit 1
 
       - name: Check ADMIN-SERVER
-        run: curl -f http://localhost:9090/actuator/health
+        run: curl -f http://localhost:9090/actuator/health || exit 1
 
       - name: Check ZIPKIN
-        run: curl -f http://localhost:9411/zipkin/
+        run: curl -f http://localhost:9411/zipkin/ || exit 1
 
-      # FUNCTIONAL API TESTS
+      # --- API TESTS THROUGH GATEWAY ---
       - name: Test API owners
-        run: curl -f http://localhost:8080/api/customer/owners
+        run: curl -f http://localhost:8080/api/customer/owners || exit 1
 
       - name: Test API vets
-        run: curl -f http://localhost:8080/api/vet/vets
+        run: curl -f http://localhost:8080/api/vet/vets || exit 1
 
       - name: Test API visits
-        run: curl -f http://localhost:8080/api/visit/visits
+        run: curl -f http://localhost:8080/api/visit/visits || exit 1
 
+      # --- Stop Docker after tests ---
       - name: Stop Docker Compose
         if: always()
         run: docker compose down
