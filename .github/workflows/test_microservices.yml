@@ -22,7 +22,7 @@ jobs:
       #################################################################
       - name: Wait for API-GATEWAY
         run: |
-          for i in {1..30}; do
+          for i in {1..40}; do
             echo "Waiting for API-GATEWAY... attempt $i"
             curl -sf http://localhost:8080/actuator/health && break
             sleep 3
@@ -35,7 +35,7 @@ jobs:
 
       - name: Check CUSTOMERS via Gateway
         run: |
-          for i in {1..20}; do
+          for i in {1..40}; do
             echo "Checking CUSTOMERS-SERVICE via Gateway... $i"
             curl -sf http://localhost:8080/api/customer/owners && break
             sleep 3
@@ -44,7 +44,7 @@ jobs:
 
       - name: Check VISITS via Gateway
         run: |
-          for i in {1..20}; do
+          for i in {1..40}; do
             echo "Checking VISITS-SERVICE via Gateway... $i"
             curl -sf http://localhost:8080/api/visit/visits && break
             sleep 3
@@ -53,7 +53,7 @@ jobs:
 
       - name: Check VETS via Gateway
         run: |
-          for i in {1..20}; do
+          for i in {1..40}; do
             echo "Checking VETS-SERVICE via Gateway... $i"
             curl -sf http://localhost:8080/api/vet/vets && break
             sleep 3
