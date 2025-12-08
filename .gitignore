@@ -1,0 +1,27 @@
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# Spring Boot fat jars — НЕ ХРАНИМ
+*.jar
+*.war
+*.zip
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# VSCode
+.vscode/
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+
+# Docker artifacts
+**/docker-data/
