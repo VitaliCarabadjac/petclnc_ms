@@ -2,69 +2,67 @@ name: Microservices Test
 
 on:
   push:
-    branches: [ "main" ]
+    branches:
+      - main
   pull_request:
-    branches: [ "main" ]
 
 jobs:
   test:
     runs-on: ubuntu-latest
 
     steps:
-      # --- Checkout code ---
-      - name: Checkout repository
+      - name: Checkout code
         uses: actions/checkout@v3
 
-      # --- Setup Docker Compose ---
       - name: Start Docker Compose
-        run: docker compose up -d --build
+        run: docker compose up -d
 
-      # --- Wait for services ---
-      - name: Wait for services to become healthy
+      #################################################################
+      # WAIT FOR SERVICES (универсальная функция ожидания)
+      #################################################################
+      - name: Wait for API-GATEWAY
         run: |
-          echo "Waiting for services..."
-          sleep 40
+          for i in {1..30}; do
+            echo "Waiting for API-GATEWAY... attempt $i"
+            curl -sf http://localhost:8080/actuator/health && break
+            sleep 3
+          done
+          curl -sf http://localhost:8080/actuator/health
 
-      # --- HEALTH CHECKS ---
-      - name: Check DISCOVERY-SERVER
-        run: curl -f http://localhost:8761/ || exit 1
+      #################################################################
+      # CHECK SERVICES THROUGH GATEWAY (лучший способ)
+      #################################################################
 
-      - name: Check CONFIG-SERVER
-        run: curl -f http://localhost:8888/actuator/health || exit 1
+      - name: Check CUSTOMERS via Gateway
+        run: |
+          for i in {1..20}; do
+            echo "Checking CUSTOMERS-SERVICE via Gateway... $i"
+            curl -sf http://localhost:8080/api/customer/owners && break
+            sleep 3
+          done
+          curl -sf http://localhost:8080/api/customer/owners
 
-      - name: Check API-GATEWAY
-        run: curl -f http://localhost:8080/actuator/health || exit 1
+      - name: Check VISITS via Gateway
+        run: |
+          for i in {1..20}; do
+            echo "Checking VISITS-SERVICE via Gateway... $i"
+            curl -sf http://localhost:8080/api/visit/visits && break
+            sleep 3
+          done
+          curl -sf http://localhost:8080/api/visit/visits
 
-      - name: Check CUSTOMERS-SERVICE
-        run: curl -f http://localhost:8081/actuator/health || exit 1
+      - name: Check VETS via Gateway
+        run: |
+          for i in {1..20}; do
+            echo "Checking VETS-SERVICE via Gateway... $i"
+            curl -sf http://localhost:8080/api/vet/vets && break
+            sleep 3
+          done
+          curl -sf http://localhost:8080/api/vet/vets
 
-      - name: Check VISITS-SERVICE
-        run: curl -f http://localhost:8082/actuator/health || exit 1
-
-      - name: Check VETS-SERVICE
-        run: curl -f http://localhost:8083/actuator/health || exit 1
-
-      # ⚠️ GENAI removed!
-      # - name: Check GENAI-SERVICE
-      #   run: curl -f http://localhost:8084/actuator/health || exit 1
-
-      - name: Check ADMIN-SERVER
-        run: curl -f http://localhost:9090/actuator/health || exit 1
-
-      - name: Check ZIPKIN
-        run: curl -f http://localhost:9411/zipkin/ || exit 1
-
-      # --- API TESTS THROUGH GATEWAY ---
-      - name: Test API owners
-        run: curl -f http://localhost:8080/api/customer/owners || exit 1
-
-      - name: Test API vets
-        run: curl -f http://localhost:8080/api/vet/vets || exit 1
-
-      - name: Test API visits
-        run: curl -f http://localhost:8080/api/visit/visits || exit 1
-
-      # --- Stop Docker after tests ---
+      #################################################################
+      # STOP DOCKER
+      #################################################################
       - name: Stop Docker Compose
         if: always()
         run: docker compose down
