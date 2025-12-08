@@ -1,0 +1,61 @@
+name: Microservices Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Start Docker Compose
+        run: |
+          docker compose up -d --build
+          echo "Waiting for services..."
+          sleep 90
+
+      # HEALTH CHECKS
+      - name: Check CONFIG-SERVER
+        run: curl -f http://localhost:8888/actuator/health
+
+      - name: Check DISCOVERY-SERVER
+        run: curl -f http://localhost:8761/actuator/health
+
+      - name: Check API-GATEWAY
+        run: curl -f http://localhost:8080/actuator/health
+
+      - name: Check CUSTOMERS-SERVICE
+        run: curl -f http://localhost:8081/actuator/health
+
+      - name: Check VISITS-SERVICE
+        run: curl -f http://localhost:8082/actuator/health
+
+      - name: Check VETS-SERVICE
+        run: curl -f http://localhost:8083/actuator/health
+
+      - name: Check GENAI-SERVICE
+        run: curl -f http://localhost:8084/actuator/health
+
+      - name: Check ADMIN-SERVER
+        run: curl -f http://localhost:9090/actuator/health
+
+      - name: Check ZIPKIN
+        run: curl -f http://localhost:9411/zipkin/
+
+      # FUNCTIONAL API TESTS
+      - name: Test API owners
+        run: curl -f http://localhost:8080/api/customer/owners
+
+      - name: Test API vets
+        run: curl -f http://localhost:8080/api/vet/vets
+
+      - name: Test API visits
+        run: curl -f http://localhost:8080/api/visit/visits
+
+      - name: Stop Docker Compose
+        if: always()
+        run: docker compose down
